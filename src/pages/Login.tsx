@@ -1,27 +1,28 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Warehouse } from 'lucide-react';
+import { signIn, signUp } from '@/services/auth';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSignup, setIsSignup] = useState(false);
-  const { login, signup, isAuthenticated } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
 
-  // Redirecionar se já estiver autenticado
-  if (isAuthenticated) {
-    navigate('/dashboard');
-    return null;
-  }
+  // ✅ Redireciona automaticamente se o usuário já estiver logado
+  useEffect(() => {
+    if (!loading && user) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [user, loading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,14 +30,15 @@ export default function Login() {
 
     try {
       if (isSignup) {
-        await signup(email, password);
+        await signUp(email, password);
         toast.success('Conta criada com sucesso!');
       } else {
-        await login(email, password);
+        await signIn(email, password);
         toast.success('Login realizado com sucesso!');
       }
-      navigate('/dashboard');
+      // ✅ Não redirecionar aqui — o useEffect cuidará disso
     } catch (error: any) {
+      console.error(error);
       toast.error(error.message || 'Erro ao autenticar. Tente novamente.');
     } finally {
       setIsLoading(false);
@@ -59,6 +61,7 @@ export default function Login() {
               : 'Sistema de Gerenciamento de Armazém'}
           </CardDescription>
         </CardHeader>
+
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
@@ -85,6 +88,7 @@ export default function Login() {
                 disabled={isLoading}
               />
             </div>
+
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading
                 ? isSignup
@@ -95,6 +99,7 @@ export default function Login() {
                 : 'Entrar'}
             </Button>
           </form>
+
           <div className="mt-4 text-center">
             <button
               type="button"
